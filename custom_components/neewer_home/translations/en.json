@@ -1,0 +1,31 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Select light",
+        "description": "Close the NEEWER Home app first: the light accepts only one Bluetooth connection.",
+        "data": {
+          "address": "Light"
+        }
+      },
+      "confirm": {
+        "description": "Add {name}? Close the NEEWER Home app first: the light accepts only one Bluetooth connection."
+      }
+    },
+    "error": {
+      "not_connectable": "Home Assistant can hear the light but has no Bluetooth receiver in range that can connect to it. Shelly devices only listen. Move the light closer to a Bluetooth adapter or add an ESPHome Bluetooth proxy with active connections.",
+      "cannot_connect": "The light did not accept the connection. Close the NEEWER Home app and try again."
+    },
+    "abort": {
+      "no_devices_found": "No NEEWER Home light found. Switch the light on and close the NEEWER Home app.",
+      "already_configured": "This light is already set up.",
+      "already_in_progress": "This light is already being set up."
+    }
+  },
+  "exceptions": {
+    "command_failed": {
+      "message": "The light did not accept the command: {error}"
+    }
+  }
+}
