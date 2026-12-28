@@ -137,10 +137,7 @@ class NeewerLight(CoordinatorEntity[NeewerCoordinator], LightEntity):
         elif effect in self._model.effects:
             frames.append(protocol.effect(*self._model.effects[effect], percent))
         elif effect in self._model.scenes:
-            frames += [
-                protocol.scene(self._model.scenes[effect], percent),
-                protocol.brightness(percent),
-            ]
+            frames.append(protocol.scene(self._model.scenes[effect], percent))
         elif ATTR_BRIGHTNESS in kwargs:
             frames.append(protocol.brightness(percent))
         await self._send(*(frames or [protocol.power(True)]))

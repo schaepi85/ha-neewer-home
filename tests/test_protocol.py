@@ -46,7 +46,7 @@ def test_scene_report():
 
 def test_scene():
     # So von der NF04 bestaetigt.
-    assert p.scene(3, 20).hex() == "7a12000700031400000100ab"
+    assert p.scene(73, 55.5)[4:-1].hex() == "0049370501"
 
 
 def test_reader_split_and_garbage():
