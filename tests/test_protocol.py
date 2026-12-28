@@ -33,6 +33,12 @@ def test_state_report():
     assert p.parse_state(data) == p.State(2, True, 47.0, (119.0, 100.0), None)
 
 
+def test_white():
+    assert p.temperature(4500, 60)[3:-1] == bytes([60, 0, 45, 0, 1, 0])
+    state = p.parse_state(bytes.fromhex("01" "0003000100" "00040114001b"))
+    assert state == p.State(1, True, 20.0, None, None, 2700)
+
+
 def test_scene_report():
     state = p.parse_state(bytes.fromhex("03" "0003000200" "00050300316400"))
     assert state == p.State(3, False, None, None, 0x31)

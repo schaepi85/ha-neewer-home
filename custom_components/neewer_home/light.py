@@ -6,6 +6,7 @@ from typing import Any
 
 from homeassistant.components.light import (
     ATTR_BRIGHTNESS,
+    ATTR_COLOR_TEMP_KELVIN,
     ATTR_EFFECT,
     ATTR_HS_COLOR,
     EFFECT_OFF,
@@ -63,6 +64,11 @@ class NeewerLight(CoordinatorEntity[NeewerCoordinator], LightEntity):
             self._attr_effect = EFFECT_OFF
         # Lampen, die keinen Zustand melden, werden nach dem letzten Befehl gefuehrt.
         self._attr_assumed_state = coordinator.data is None
+        if self._model.kelvin:
+            self._attr_supported_color_modes = {ColorMode.HS, ColorMode.COLOR_TEMP}
+            self._attr_min_color_temp_kelvin, self._attr_max_color_temp_kelvin = (
+                self._model.kelvin
+            )
         self._apply(coordinator.data)
 
     @callback
@@ -80,6 +86,10 @@ class NeewerLight(CoordinatorEntity[NeewerCoordinator], LightEntity):
             self._attr_brightness = max(1, round(state.brightness * 255 / 100))
         if state.hs is not None:
             self._attr_hs_color = state.hs
+            self._attr_color_mode = ColorMode.HS
+        if state.kelvin is not None and self._model.kelvin:
+            self._attr_color_temp_kelvin = state.kelvin
+            self._attr_color_mode = ColorMode.COLOR_TEMP
         if not self._model.effects:
             return
         if state.mode == protocol.MODE_COLOR:
@@ -108,12 +118,15 @@ class NeewerLight(CoordinatorEntity[NeewerCoordinator], LightEntity):
         level = kwargs.get(ATTR_BRIGHTNESS, self._attr_brightness) or 255
         percent = max(1.0, level * 100 / 255)
         hs = kwargs.get(ATTR_HS_COLOR)
+        kelvin = kwargs.get(ATTR_COLOR_TEMP_KELVIN)
         effect = kwargs.get(ATTR_EFFECT)
         frames = [] if self.is_on else [protocol.power(True)]
         if effect == EFFECT_OFF and hs is None:
             hs = self._attr_hs_color
         if hs is not None:
             frames.append(protocol.color(*hs, percent))
+        elif kelvin is not None:
+            frames.append(protocol.temperature(kelvin, percent))
         elif effect in self._model.effects:
             frames.append(protocol.effect(*self._model.effects[effect], percent))
         elif ATTR_BRIGHTNESS in kwargs:
@@ -124,8 +137,12 @@ class NeewerLight(CoordinatorEntity[NeewerCoordinator], LightEntity):
         self._attr_brightness = level
         if hs is not None:
             self._attr_hs_color = hs
+            self._attr_color_mode = ColorMode.HS
             if self._model.effects:
                 self._attr_effect = EFFECT_OFF
+        elif kelvin is not None:
+            self._attr_color_temp_kelvin = kelvin
+            self._attr_color_mode = ColorMode.COLOR_TEMP
         elif effect in self._model.effects:
             self._attr_effect = effect
         self.async_write_ha_state()

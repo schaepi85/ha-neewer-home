@@ -7,7 +7,7 @@ Die Lampen der App „NEEWER Home“ melden sich als `NH-<Modellkennung>`, z. B.
 - [NeewerTV, PROTOCOL.md](https://github.com/Hyper-Dragon/NeewerTV/blob/main/docs/PROTOCOL.md) (MIT, Hyper-Dragon): aus Mitschnitten an zwei NS03-Lichtbändern abgeleitet. Grundlage dieser Integration.
 - [Bericht zur NR01-Lichterkette](https://github.com/darinlarimore/neewer-ble-homeassistant/issues/14): gleiche Dienste, gleiche Paketform, gleiche Befehle für Ein/Aus und Farbe.
 
-Der Code dieser Integration ist eigenständig geschrieben. An eigener Hardware ist noch nichts davon bestätigt.
+Der Code dieser Integration ist eigenständig geschrieben. An einer NF04 (`PD20250051`) bestätigt: Verbindung, `08`, `09`, `0A`, `0B`, `0D`.
 
 ## Verbindung
 
@@ -34,11 +34,16 @@ Prüfsumme: Summe aller vorherigen Bytes, unterste 8 Bit. Zahlen sind Big-Endian
 | `09` | Zustandsbericht | Modus, dann Abschnitte `<Länge 2><Typ><Inhalt>` |
 | `0A` | Ein/Aus | `01` ein, `02` aus |
 | `0B` | Helligkeit | `00`, ganze Prozent, Zehntel |
+| `0C` | Weiß (NF04, aus dem Zustandsbericht abgeleitet) | Helligkeit (2), Kelvin/100, `00 01 00` |
 | `0D` | Farbe | Helligkeit (2), `01 64`, Farbton (2), Sättigung, `00 01 00` |
 | `0F` | Effekt | siehe `protocol.effect()`; nur NS03 |
 
+## Zustandsbericht der NF04
+
+Die NF04 beantwortete `08` nur einmal je Verbindung. Die Integration verbindet sich deshalb höchstens alle fünf Minuten neu, um Änderungen von außen zu bemerken. Abschnitt Typ `1` (Weiß) lautet `<Helligkeit 2><Kelvin/100>`.
+
 ## Bewusst nicht enthalten
 
-- **Weiß mit Farbtemperatur (`0C`)**: Die Kodierung ist für Modelle mit Weißkanal nicht belegt.
+- **Szenen der NF04**: Der Zustandsbericht nennt eine Szenennummer, der Befehl zum Setzen ist aber nicht bekannt.
 - **Effekte auf anderen Modellen als NS03**: Die Nummern gehören zum Modell. Unbekannte Werte können die Lampe in einen Modus bringen, aus dem sie nicht mehr reagiert.
 - **Firmware-Befehle (`17`, `21`)**: werden nie gesendet.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from collections import deque
 
 from bleak.exc import BleakError
@@ -17,7 +18,10 @@ from .const import NOTIFY_UUID, WRITE_UUID
 _LOGGER = logging.getLogger(__name__)
 
 WRITE_TIMEOUT = 5
-STATE_TIMEOUT = 5
+STATE_TIMEOUT = 2
+# So oft wird fuer eine Abfrage neu verbunden, wenn die Lampe nur einmal je
+# Verbindung antwortet.
+RECONNECT_INTERVAL = 300
 
 
 class NeewerError(Exception):
@@ -39,6 +43,8 @@ class NeewerDevice:
         self._client: BleakClientWithServiceCache | None = None
         self._lock = asyncio.Lock()
         self._reader = protocol.FrameReader()
+        self._answers_once = False
+        self._last_answer = 0.0
         self._state: asyncio.Future[protocol.State] | None = None
 
     @property
@@ -112,17 +118,39 @@ class NeewerDevice:
                 await self._run(*frames)
 
     async def read_state(self) -> protocol.State | None:
-        """Zustand abfragen; None, wenn die Lampe die Abfrage nicht beantwortet."""
+        """Zustand abfragen; None, wenn die Lampe die Abfrage nicht beantwortet.
+
+        Manche Lampen (belegt: NF04) antworten nur auf die erste Abfrage einer
+        Verbindung. Dann wird gelegentlich neu verbunden, statt bei jeder Abfrage.
+        """
         async with self._lock:
-            self._state = asyncio.get_running_loop().create_future()
-            try:
-                await self._run(protocol.query())
-                async with asyncio.timeout(STATE_TIMEOUT):
-                    return await self._state
-            except TimeoutError:
-                return None
-            finally:
-                self._state = None
+            reused = self.connected
+            if reused and self._answers_once:
+                if time.monotonic() - self._last_answer < RECONNECT_INTERVAL:
+                    return None
+                await self._close()
+                reused = False
+            state = await self._query(protocol.query())
+            if state is None:
+                state = await self._query(protocol.query(current_only=True))
+            if state is None and reused:
+                await self._close()
+                state = await self._query(protocol.query())
+                self._answers_once = state is not None
+            if state is not None:
+                self._last_answer = time.monotonic()
+            return state
+
+    async def _query(self, frame: bytes) -> protocol.State | None:
+        self._state = asyncio.get_running_loop().create_future()
+        try:
+            await self._run(frame)
+            async with asyncio.timeout(STATE_TIMEOUT):
+                return await self._state
+        except TimeoutError:
+            return None
+        finally:
+            self._state = None
 
     async def _close(self) -> None:
         client, self._client = self._client, None
