@@ -64,6 +64,7 @@ MODELS: dict[str, Model] = {
     "PD20250145": Model("NS03 TV-Hintergrundbeleuchtung (5 m)", effects=NS03_EFFECTS),
     "PD20250103": Model("NS03 TV-Hintergrundbeleuchtung (3 m)", effects=NS03_EFFECTS),
     "PD20250004": Model("NR01 Lichterkette"),
+    "PD20250051": Model("NF04 Stehlampe"),
 }
 
 
