@@ -37,7 +37,7 @@ Prüfsumme: Summe aller vorherigen Bytes, unterste 8 Bit. Zahlen sind Big-Endian
 | `0C` | Weiß (an der NF04 bestätigt) | Helligkeit (2), Kelvin/100, `00 01 00` |
 | `0D` | Farbe | Helligkeit (2), `01 64`, Farbton (2), Sättigung, `00 01 00` |
 | `0F` | Effekt | siehe `protocol.effect()`; nur NS03 |
-| `12` | Szene (an der NF04 bestätigt) | Szenennummer (2), Helligkeit (2), `00 01 00`; die Lampe quittiert mit `13` |
+| `12` | Szene (an der NF04 bestätigt) | Szenennummer (2), Helligkeit (2), `01` |
 
 ## Zustandsbericht der NF04
 
@@ -49,7 +49,7 @@ Ausgeschaltet meldet sie Modus `0`.
 
 Die Nummern laufen ab 1 in der Reihenfolge, in der die App die Szenen zeigt (Natürlich, Leben, Festival, Emotional, Sport; 73 Stück, siehe `NF04_SCENES` in `models.py`). Durch Antippen in der App und Rücklesen belegt sind 1, 3, 25, 36 und 52, die übrigen ergeben sich aus der Reihenfolge.
 
-Abschnitt Typ `3` lautet `<Szenennummer 2><Helligkeit 2>`. Aus dem Befehl `12` übernimmt die Lampe nur die Nummer. Die Helligkeit behält sie bei, bis `0B` sie ändert. `12` schaltet eine ausgeschaltete Lampe nicht ein. Auch Nummern, die es nicht gibt, nimmt sie an; die Integration sendet nur die aus der Liste.
+Abschnitt Typ `3` lautet `<Szenennummer 2><Helligkeit 2>`. Die abschließende `01` im Befehl `12` startet die Szene. Mit `00` an dieser Stelle merkt sich die Lampe nur die Nummer und bleibt in ihrem Modus. `12` schaltet eine ausgeschaltete Lampe nicht ein. Auch Nummern, die es nicht gibt, nimmt sie an; die Integration sendet nur die aus der Liste.
 
 ## Bewusst nicht enthalten
 

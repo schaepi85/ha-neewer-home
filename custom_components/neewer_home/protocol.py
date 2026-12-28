@@ -85,14 +85,9 @@ def effect(number: int, direction: int, percent: float, speed: int = 50) -> byte
 
 
 def scene(number: int, percent: float) -> bytes:
-    """Szene starten.
-
-    Die NF04 uebernimmt daraus nur die Nummer, die Helligkeit braucht danach
-    ein eigenes brightness().
-    """
-    return build(
-        CMD_SCENE, number.to_bytes(2, "big") + _brightness(percent) + b"\x00\x01\x00"
-    )
+    """Szene starten."""
+    # Mit 00 statt 01 am Ende merkt sich die NF04 nur die Nummer und startet nicht.
+    return build(CMD_SCENE, number.to_bytes(2, "big") + _brightness(percent) + b"\x01")
 
 
 @dataclass(frozen=True)

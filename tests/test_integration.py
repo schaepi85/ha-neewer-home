@@ -68,7 +68,9 @@ class FakeLight:
         elif cmd == p.CMD_EFFECT:
             self.mode, self.scene = (3 if data[7] < 0xF0 else 9), data[7]
         elif cmd == p.CMD_SCENE:
-            self.mode, self.scene = 3, int.from_bytes(data[:2], "big")
+            self.scene = int.from_bytes(data[:2], "big")
+            if data[4] == 1:
+                self.mode, self.level = 3, data[2]
         elif cmd == p.CMD_QUERY and self.answers and not (self.once and self.answered):
             self.answered = True
             report = p.build(p.CMD_STATE, bytes([self.mode, 0, 3, 0, 1 if self.on else 2, 0,
