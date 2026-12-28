@@ -1,0 +1,53 @@
+"""Paketbau und -auswertung gegen die Beispiele der Protokollbeschreibung."""
+from custom_components.neewer_home import protocol as p
+
+REPORT = bytes.fromhex(
+    "7a09003502"
+    "0003000100"
+    "000a09640001000100320000"
+    "0008022f000119007764"
+    "00050300316400"
+    "000b0401006400323201004064"
+    "0003056400"
+    "1d"
+)
+
+
+def test_documented_frames():
+    assert p.power(True).hex() == "7a0a010186"
+    assert p.query().hex() == "7a08010083"
+    assert p.brightness(80).hex() == "7a0b03005000d8"
+    assert p.color(240, 100, 80).hex() == "7a0d000a5000016400f0640001009b"
+    assert p.effect(0xFC, 0, 60).hex() == "7a0f00113c000101000000fc3200003201640000" "3fdc"
+
+
+def test_limits():
+    assert p.color(360, 100, 100)[8:10] == b"\x00\x00"
+    assert p.brightness(150)[4:6] == bytes([100, 0])
+    assert p.brightness(33.33)[4:6] == bytes([33, 3])
+
+
+def test_state_report():
+    [(cmd, data)] = p.FrameReader().feed(REPORT)
+    assert cmd == p.CMD_STATE
+    assert p.parse_state(data) == p.State(2, True, 47.0, (119.0, 100.0), None)
+
+
+def test_scene_report():
+    state = p.parse_state(bytes.fromhex("03" "0003000200" "00050300316400"))
+    assert state == p.State(3, False, None, None, 0x31)
+
+
+def test_reader_split_and_garbage():
+    reader = p.FrameReader()
+    assert reader.feed(b"\x00\x01" + REPORT[:20]) == []
+    assert len(reader.feed(REPORT[20:] + p.power(True))) == 2
+    broken = bytearray(p.power(True))
+    broken[-1] ^= 1
+    assert reader.feed(bytes(broken)) == []
+    assert reader.feed(p.power(True)) == [(p.CMD_POWER, b"\x01")]
+
+
+def test_truncated_state():
+    assert p.parse_state(b"") is None
+    assert p.parse_state(bytes.fromhex("0200ff02")) == p.State(2)

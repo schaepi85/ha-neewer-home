@@ -1,0 +1,31 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Lampe auswählen",
+        "description": "Schließe vorher die NEEWER-Home-App: Die Lampe lässt nur eine Bluetooth-Verbindung zu.",
+        "data": {
+          "address": "Lampe"
+        }
+      },
+      "confirm": {
+        "description": "{name} hinzufügen? Schließe vorher die NEEWER-Home-App: Die Lampe lässt nur eine Bluetooth-Verbindung zu."
+      }
+    },
+    "error": {
+      "not_connectable": "Home Assistant hört die Lampe, hat aber keinen Bluetooth-Empfänger in Reichweite, der sich mit ihr verbinden kann. Shelly-Geräte hören nur mit. Stell die Lampe näher an einen Bluetooth-Adapter oder ergänze einen ESPHome-Bluetooth-Proxy mit aktiven Verbindungen.",
+      "cannot_connect": "Die Lampe hat die Verbindung nicht angenommen. Schließe die NEEWER-Home-App und versuche es noch einmal."
+    },
+    "abort": {
+      "no_devices_found": "Keine NEEWER-Home-Lampe gefunden. Schalte die Lampe ein und schließe die NEEWER-Home-App.",
+      "already_configured": "Diese Lampe ist schon eingerichtet.",
+      "already_in_progress": "Diese Lampe wird gerade eingerichtet."
+    }
+  },
+  "exceptions": {
+    "command_failed": {
+      "message": "Die Lampe hat den Befehl nicht angenommen: {error}"
+    }
+  }
+}

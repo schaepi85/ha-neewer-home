@@ -1,0 +1,137 @@
+"""Licht-Entitaet."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from homeassistant.components.light import (
+    ATTR_BRIGHTNESS,
+    ATTR_EFFECT,
+    ATTR_HS_COLOR,
+    EFFECT_OFF,
+    ColorMode,
+    LightEntity,
+    LightEntityFeature,
+)
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH, DeviceInfo
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
+from . import NeewerConfigEntry, protocol
+from .const import DOMAIN, MANUFACTURER
+from .coordinator import NeewerCoordinator
+from .device import NeewerError
+from .models import get_model, product_id
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: NeewerConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Lampe anlegen."""
+    async_add_entities([NeewerLight(entry.runtime_data)])
+
+
+class NeewerLight(CoordinatorEntity[NeewerCoordinator], LightEntity):
+    """Eine NEEWER-Home-Lampe."""
+
+    _attr_has_entity_name = True
+    _attr_name = None
+    _attr_color_mode = ColorMode.HS
+    _attr_supported_color_modes = {ColorMode.HS}
+
+    def __init__(self, coordinator: NeewerCoordinator) -> None:
+        super().__init__(coordinator)
+        device = coordinator.device
+        self._model = get_model(device.name)
+        self._attr_unique_id = device.address
+        self._attr_device_info = DeviceInfo(
+            connections={(CONNECTION_BLUETOOTH, device.address)},
+            identifiers={(DOMAIN, device.address)},
+            manufacturer=MANUFACTURER,
+            model=self._model.name,
+            model_id=product_id(device.name),
+        )
+        self._attr_brightness = 255
+        self._attr_hs_color = (0.0, 0.0)
+        if self._model.effects:
+            self._attr_supported_features = LightEntityFeature.EFFECT
+            self._attr_effect_list = [EFFECT_OFF, *self._model.effects]
+            self._attr_effect = EFFECT_OFF
+        # Lampen, die keinen Zustand melden, werden nach dem letzten Befehl gefuehrt.
+        self._attr_assumed_state = coordinator.data is None
+        self._apply(coordinator.data)
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._apply(self.coordinator.data)
+        super()._handle_coordinator_update()
+
+    def _apply(self, state: protocol.State | None) -> None:
+        if state is None:
+            return
+        self._attr_assumed_state = False
+        if state.on is not None:
+            self._attr_is_on = state.on
+        if state.brightness:
+            self._attr_brightness = max(1, round(state.brightness * 255 / 100))
+        if state.hs is not None:
+            self._attr_hs_color = state.hs
+        if not self._model.effects:
+            return
+        if state.mode == protocol.MODE_COLOR:
+            self._attr_effect = EFFECT_OFF
+        elif state.scene is not None:
+            self._attr_effect = next(
+                (n for n, (num, _) in self._model.effects.items() if num == state.scene),
+                self._attr_effect,
+            )
+        elif self._attr_effect == EFFECT_OFF:
+            # Ein anderer Modus laeuft, den die Lampe nicht genauer benennt.
+            self._attr_effect = None
+
+    async def _send(self, *frames: bytes) -> None:
+        try:
+            await self.coordinator.device.send(*frames)
+        except NeewerError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="command_failed",
+                translation_placeholders={"error": str(err)},
+            ) from err
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Einschalten und bei Bedarf Farbe, Helligkeit oder Effekt setzen."""
+        level = kwargs.get(ATTR_BRIGHTNESS, self._attr_brightness) or 255
+        percent = max(1.0, level * 100 / 255)
+        hs = kwargs.get(ATTR_HS_COLOR)
+        effect = kwargs.get(ATTR_EFFECT)
+        frames = [] if self.is_on else [protocol.power(True)]
+        if effect == EFFECT_OFF and hs is None:
+            hs = self._attr_hs_color
+        if hs is not None:
+            frames.append(protocol.color(*hs, percent))
+        elif effect in self._model.effects:
+            frames.append(protocol.effect(*self._model.effects[effect], percent))
+        elif ATTR_BRIGHTNESS in kwargs:
+            frames.append(protocol.brightness(percent))
+        await self._send(*(frames or [protocol.power(True)]))
+
+        self._attr_is_on = True
+        self._attr_brightness = level
+        if hs is not None:
+            self._attr_hs_color = hs
+            if self._model.effects:
+                self._attr_effect = EFFECT_OFF
+        elif effect in self._model.effects:
+            self._attr_effect = effect
+        self.async_write_ha_state()
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Ausschalten."""
+        await self._send(protocol.power(False))
+        self._attr_is_on = False
+        self.async_write_ha_state()

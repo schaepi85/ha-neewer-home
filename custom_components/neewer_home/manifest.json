@@ -1,0 +1,19 @@
+{
+  "domain": "neewer_home",
+  "name": "NEEWER Home (lokal)",
+  "bluetooth": [
+    {
+      "local_name": "NH-*",
+      "connectable": false
+    }
+  ],
+  "codeowners": ["@schaepi85"],
+  "config_flow": true,
+  "dependencies": ["bluetooth_adapters"],
+  "documentation": "https://github.com/schaepi85/ha-neewer-home",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/schaepi85/ha-neewer-home/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
