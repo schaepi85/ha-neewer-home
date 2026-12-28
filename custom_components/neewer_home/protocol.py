@@ -15,12 +15,14 @@ CMD_QUERY = 0x08
 CMD_STATE = 0x09
 CMD_POWER = 0x0A
 CMD_BRIGHTNESS = 0x0B
+CMD_TEMPERATURE = 0x0C
 CMD_COLOR = 0x0D
 CMD_EFFECT = 0x0F
 
 LONG_FORM = frozenset({0x09, 0x0D, 0x0F, 0x11, 0x15})
 MAX_FRAME = 1024
 
+MODE_WHITE = 1
 MODE_COLOR = 2
 MODE_SCENE = 3
 SEGMENT_SWITCH = 0
@@ -38,8 +40,8 @@ def _brightness(percent: float) -> bytes:
     return bytes(divmod(round(min(max(percent, 0), 100) * 10), 10))
 
 
-def query() -> bytes:
-    return build(CMD_QUERY, b"\x00")
+def query(current_only: bool = False) -> bytes:
+    return build(CMD_QUERY, b"\x01" if current_only else b"\x00")
 
 
 def power(on: bool) -> bytes:
@@ -48,6 +50,13 @@ def power(on: bool) -> bytes:
 
 def brightness(percent: float) -> bytes:
     return build(CMD_BRIGHTNESS, b"\x00" + _brightness(percent))
+
+
+def temperature(kelvin: float, percent: float) -> bytes:
+    """Weiss mit Farbtemperatur (Kelvin / 100)."""
+    return build(
+        CMD_TEMPERATURE, _brightness(percent) + bytes([round(kelvin / 100), 0, 1, 0])
+    )
 
 
 def color(hue: float, saturation: float, percent: float) -> bytes:
@@ -82,6 +91,7 @@ class State:
     brightness: float | None = None
     hs: tuple[float, float] | None = None
     scene: int | None = None
+    kelvin: int | None = None
 
 
 def parse_state(data: bytes) -> State | None:
@@ -102,7 +112,7 @@ def parse_state(data: bytes) -> State | None:
         segments[data[pos + 2]] = data[pos + 3 : pos + 2 + length]
         pos += 2 + length
 
-    on = percent = hs = scene = None
+    on = percent = hs = scene = kelvin = None
     if switch := segments.get(SEGMENT_SWITCH):
         on = switch[0] == 1
     if mode == MODE_COLOR and (seg := segments.get(MODE_COLOR)) and len(seg) >= 2:
@@ -112,9 +122,12 @@ def parse_state(data: bytes) -> State | None:
                 float(int.from_bytes(seg[4:6], "big") % 360),
                 float(min(seg[6], 100)),
             )
+    elif mode == MODE_WHITE and (seg := segments.get(MODE_WHITE)) and len(seg) >= 3:
+        percent = min(seg[0] + seg[1] / 10, 100)
+        kelvin = seg[2] * 100
     elif mode == MODE_SCENE and (seg := segments.get(MODE_SCENE)) and len(seg) >= 2:
         scene = seg[1]
-    return State(mode, on, percent, hs, scene)
+    return State(mode, on, percent, hs, scene, kelvin)
 
 
 class FrameReader:

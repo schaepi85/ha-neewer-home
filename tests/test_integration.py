@@ -31,6 +31,8 @@ class FakeLight:
         self.on, self.level, self.hue, self.sat, self.scene = True, 47, 119, 100, 0
         self.mode = 2
         self.answers = True
+        self.once = self.answered = False
+        self.kelvin = 27
         self.fail = 0
         self.connects = self.disconnects = 0
         self.written = []
@@ -57,11 +59,15 @@ class FakeLight:
         elif cmd == p.CMD_COLOR:
             self.mode, self.level = 2, data[0]
             self.hue, self.sat = int.from_bytes(data[4:6], "big"), data[6]
+        elif cmd == p.CMD_TEMPERATURE:
+            self.mode, self.level, self.kelvin = 1, data[0], data[2]
         elif cmd == p.CMD_EFFECT:
             self.mode, self.scene = (3 if data[7] < 0xF0 else 9), data[7]
-        elif cmd == p.CMD_QUERY and self.answers:
+        elif cmd == p.CMD_QUERY and self.answers and not (self.once and self.answered):
+            self.answered = True
             report = p.build(p.CMD_STATE, bytes([self.mode, 0, 3, 0, 1 if self.on else 2, 0,
                 0, 8, 2, self.level, 0, 1, 100, *self.hue.to_bytes(2, "big"), self.sat,
+                0, 4, 1, self.level, 0, self.kelvin,
                 0, 5, 3, 0, self.scene, 100, 0]))
             self.notify(None, bytearray(report[:20]))
             self.notify(None, bytearray(report[20:]))
@@ -73,6 +79,7 @@ def lamp(enable_bluetooth):
 
     async def connect(*args, **kwargs):
         fake.connects += 1
+        fake.answered = False
         fake.is_connected = True
         return fake
 
@@ -137,6 +144,31 @@ async def test_control(hass, lamp):
 
     await hass.config_entries.async_unload(entry.entry_id)
     assert lamp.disconnects == 1
+
+
+async def test_white(hass, lamp):
+    entry = await setup(hass, "NH-PD20250051")
+    await turn(hass, "on", color_temp_kelvin=4000, brightness=255)
+    assert (lamp.mode, lamp.kelvin, lamp.level) == (1, 40, 100)
+    lamp.kelvin = 65
+    await entry.runtime_data.async_refresh()
+    attrs = light(hass).attributes
+    assert attrs["color_mode"] == "color_temp" and attrs["color_temp_kelvin"] == 6500
+
+
+async def test_lamp_answers_once_per_connection(hass, lamp):
+    lamp.once = True
+    entry = await setup(hass)
+    lamp.on = False
+    with patch(f"{MOD}.device.STATE_TIMEOUT", 0.01):
+        await entry.runtime_data.async_refresh()
+        assert light(hass).state == "off" and lamp.connects == 2
+        await entry.runtime_data.async_refresh()
+        assert lamp.connects == 2
+        lamp.on = True
+        with patch(f"{MOD}.device.RECONNECT_INTERVAL", 0):
+            await entry.runtime_data.async_refresh()
+    assert light(hass).state == "on" and lamp.connects == 3
 
 
 async def test_external_change(hass, lamp):
