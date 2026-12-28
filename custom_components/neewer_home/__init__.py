@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, CONF_NAME, Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, SupportsResponse
 
+from . import protocol
 from .coordinator import NeewerCoordinator
 from .device import NeewerDevice
 
@@ -24,6 +27,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: NeewerConfigEntry) -> bo
         await device.close()
         raise
     entry.runtime_data = coordinator
+
+    async def _versuch(call):  # nur auf dem Versuchszweig
+        kind = int(call.data["kind"])
+        frame = protocol.build(kind, bytes.fromhex(call.data["data"]))
+        await device.send(frame)
+        await asyncio.sleep(0.7)
+        await device.close()
+        await device.read_state()
+        return {"frame": frame.hex(), "frames": list(device.frames)[-6:]}
+
+    hass.services.async_register(
+        "neewer_home", "versuch", _versuch, supports_response=SupportsResponse.ONLY
+    )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
