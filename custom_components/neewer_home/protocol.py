@@ -18,10 +18,12 @@ CMD_BRIGHTNESS = 0x0B
 CMD_TEMPERATURE = 0x0C
 CMD_COLOR = 0x0D
 CMD_EFFECT = 0x0F
+CMD_SCENE = 0x12
 
-LONG_FORM = frozenset({0x09, 0x0D, 0x0F, 0x11, 0x15})
+LONG_FORM = frozenset({0x09, 0x0D, 0x0F, 0x11, 0x12, 0x15})
 MAX_FRAME = 1024
 
+MODE_OFF = 0  # so meldet sich die ausgeschaltete NF04
 MODE_WHITE = 1
 MODE_COLOR = 2
 MODE_SCENE = 3
@@ -82,6 +84,17 @@ def effect(number: int, direction: int, percent: float, speed: int = 50) -> byte
     )
 
 
+def scene(number: int, percent: float) -> bytes:
+    """Szene starten.
+
+    Die NF04 uebernimmt daraus nur die Nummer, die Helligkeit braucht danach
+    ein eigenes brightness().
+    """
+    return build(
+        CMD_SCENE, number.to_bytes(2, "big") + _brightness(percent) + b"\x00\x01\x00"
+    )
+
+
 @dataclass(frozen=True)
 class State:
     """Aus einem Zustandsbericht gelesene Werte; None = nicht enthalten."""
@@ -126,7 +139,9 @@ def parse_state(data: bytes) -> State | None:
         percent = min(seg[0] + seg[1] / 10, 100)
         kelvin = seg[2] * 100
     elif mode == MODE_SCENE and (seg := segments.get(MODE_SCENE)) and len(seg) >= 2:
-        scene = seg[1]
+        scene = int.from_bytes(seg[:2], "big")
+        if len(seg) >= 4:
+            percent = min(seg[2] + seg[3] / 10, 100)
     return State(mode, on, percent, hs, scene, kelvin)
 
 
