@@ -23,6 +23,92 @@
       "already_in_progress": "This light is already being set up."
     }
   },
+  "entity": {
+    "light": {
+      "light": {
+        "state_attributes": {
+          "effect": {
+            "state": {
+              "off": "Off",
+              "rainbow": "Rainbow",
+              "starry_sky": "Starry sky",
+              "flame": "Flame",
+              "sunrise": "Sunrise",
+              "sunset": "Sunset",
+              "cherry_blossom": "Cherry blossom",
+              "forest": "Forest",
+              "sea_of_flowers": "Sea of flowers",
+              "glacier": "Glacier",
+              "waves": "Waves",
+              "deep_sea": "Deep sea",
+              "fireflies": "Fireflies",
+              "liquid_wave": "Liquid wave",
+              "wheat_waves": "Wheat waves",
+              "lotus_glade": "Lotus glade",
+              "aurora": "Aurora",
+              "gobi": "Gobi",
+              "spring": "Spring",
+              "summer": "Summer",
+              "autumn": "Autumn",
+              "winter": "Winter",
+              "meteor": "Meteor",
+              "lightning": "Lightning",
+              "rainstorm": "Rainstorm",
+              "colorful": "Colorful",
+              "movie": "Movie",
+              "tea_time": "Tea time",
+              "dream": "Dream",
+              "morning": "Morning",
+              "afternoon": "Afternoon",
+              "leisure": "Leisure",
+              "technology": "Technology",
+              "lazy": "Lazy",
+              "summer_cool": "Summer cool",
+              "romantic": "Romantic",
+              "meditation": "Meditation",
+              "party": "Party",
+              "birthday": "Birthday",
+              "prom": "Prom",
+              "christmas": "Christmas",
+              "halloween": "Halloween",
+              "new_year": "New Year",
+              "fireworks": "Fireworks",
+              "sweet": "Sweet",
+              "enthusiasm": "Enthusiasm",
+              "comfortable": "Comfortable",
+              "mysterious": "Mysterious",
+              "joy": "Joy",
+              "melancholic": "Melancholic",
+              "excited": "Excited",
+              "heartbeat": "Heartbeat",
+              "dallas_football": "Dallas Football",
+              "new_england_football": "New England Football",
+              "kansas_city_football": "Kansas City Football",
+              "madrid_soccer": "Madrid Soccer",
+              "barcelona_soccer": "Barcelona Soccer",
+              "manchester_soccer": "Manchester Soccer",
+              "paris_soccer": "Paris Soccer",
+              "munich_soccer": "Munich Soccer",
+              "los_angeles_basketball": "Los Angeles Basketball",
+              "golden_state_basketball": "Golden State Basketball",
+              "chicago_basketball": "Chicago Basketball",
+              "boston_basketball": "Boston Basketball",
+              "new_york_baseball": "New York Baseball",
+              "los_angeles_baseball": "Los Angeles Baseball",
+              "boston_baseball": "Boston Baseball",
+              "chicago_baseball": "Chicago Baseball",
+              "san_francisco_baseball": "San Francisco Baseball",
+              "toronto_hockey": "Toronto Hockey",
+              "montreal_hockey": "Montreal Hockey",
+              "chicago_hockey": "Chicago Hockey",
+              "new_york": "New York",
+              "las_vegas": "Las Vegas"
+            }
+          }
+        }
+      }
+    }
+  },
   "exceptions": {
     "command_failed": {
       "message": "The light did not accept the command: {error}"

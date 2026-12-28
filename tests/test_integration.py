@@ -1,5 +1,7 @@
 """Ablauf in Home Assistant mit simulierter Lampe."""
+import json
 import time
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -16,11 +18,13 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.neewer_home import protocol as p
 from custom_components.neewer_home.const import DOMAIN, NOTIFY_UUID, WRITE_UUID
 from custom_components.neewer_home.diagnostics import async_get_config_entry_diagnostics
+from custom_components.neewer_home.models import NF04_SCENES
 
 ADDR = "AA:BB:CC:DD:EE:FF"
 NS03 = "NH-PD20250145"
 UNKNOWN = "NH-PD20259999"
 MOD = "custom_components.neewer_home"
+COMPONENT = Path(__file__).parents[1] / "custom_components/neewer_home"
 
 
 class FakeLight:
@@ -63,12 +67,14 @@ class FakeLight:
             self.mode, self.level, self.kelvin = 1, data[0], data[2]
         elif cmd == p.CMD_EFFECT:
             self.mode, self.scene = (3 if data[7] < 0xF0 else 9), data[7]
+        elif cmd == p.CMD_SCENE:
+            self.mode, self.scene = 3, int.from_bytes(data[:2], "big")
         elif cmd == p.CMD_QUERY and self.answers and not (self.once and self.answered):
             self.answered = True
             report = p.build(p.CMD_STATE, bytes([self.mode, 0, 3, 0, 1 if self.on else 2, 0,
                 0, 8, 2, self.level, 0, 1, 100, *self.hue.to_bytes(2, "big"), self.sat,
                 0, 4, 1, self.level, 0, self.kelvin,
-                0, 5, 3, 0, self.scene, 100, 0]))
+                0, 5, 3, 0, self.scene, self.level, 0]))
             self.notify(None, bytearray(report[:20]))
             self.notify(None, bytearray(report[20:]))
 
@@ -154,6 +160,27 @@ async def test_white(hass, lamp):
     await entry.runtime_data.async_refresh()
     attrs = light(hass).attributes
     assert attrs["color_mode"] == "color_temp" and attrs["color_temp_kelvin"] == 6500
+
+
+async def test_scenes(hass, lamp):
+    entry = await setup(hass, "NH-PD20250051")
+    await turn(hass, "off")
+    # Farbe daneben kommt z. B. von Adaptive Lighting und darf nicht gewinnen.
+    await turn(hass, "on", effect="colorful", brightness=128, color_temp_kelvin=4000)
+    assert (lamp.on, lamp.mode, lamp.scene, lamp.level) == (True, 3, 25, 50)
+    lamp.scene, lamp.level = 73, 20
+    await entry.runtime_data.async_refresh()
+    attrs = light(hass).attributes
+    assert (attrs["effect"], attrs["brightness"]) == ("las_vegas", 51)
+    await turn(hass, "on", color_temp_kelvin=4000)
+    assert lamp.mode == 1 and light(hass).attributes["effect"] == "off"
+
+
+def test_scene_names_translated():
+    for name in ("strings.json", "translations/en.json", "translations/de.json"):
+        data = json.loads((COMPONENT / name).read_text())
+        states = data["entity"]["light"]["light"]["state_attributes"]["effect"]["state"]
+        assert list(states) == ["off", *NF04_SCENES]
 
 
 async def test_lamp_answers_once_per_connection(hass, lamp):

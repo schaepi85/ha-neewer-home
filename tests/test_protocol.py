@@ -41,7 +41,12 @@ def test_white():
 
 def test_scene_report():
     state = p.parse_state(bytes.fromhex("03" "0003000200" "00050300316400"))
-    assert state == p.State(3, False, None, None, 0x31)
+    assert state == p.State(3, False, 100.0, None, 0x31)
+
+
+def test_scene():
+    # So von der NF04 bestaetigt.
+    assert p.scene(3, 20).hex() == "7a12000700031400000100ab"
 
 
 def test_reader_split_and_garbage():

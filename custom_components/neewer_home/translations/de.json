@@ -23,6 +23,92 @@
       "already_in_progress": "Diese Lampe wird gerade eingerichtet."
     }
   },
+  "entity": {
+    "light": {
+      "light": {
+        "state_attributes": {
+          "effect": {
+            "state": {
+              "off": "Aus",
+              "rainbow": "Regenbogen",
+              "starry_sky": "Sternenhimmel",
+              "flame": "Flamme",
+              "sunrise": "Sonnenaufgang",
+              "sunset": "Sonnenuntergang",
+              "cherry_blossom": "Kirschblüte",
+              "forest": "Wald",
+              "sea_of_flowers": "Blumenmeer",
+              "glacier": "Gletscher",
+              "waves": "Wellen",
+              "deep_sea": "Tiefsee",
+              "fireflies": "Glühwürmchen",
+              "liquid_wave": "Flüssige Welle",
+              "wheat_waves": "Weizenwelle",
+              "lotus_glade": "Lotoslichtung",
+              "aurora": "Aurora",
+              "gobi": "Gobi",
+              "spring": "Frühling",
+              "summer": "Sommer",
+              "autumn": "Herbst",
+              "winter": "Winter",
+              "meteor": "Meteor",
+              "lightning": "Blitz",
+              "rainstorm": "Regensturm",
+              "colorful": "Bunt",
+              "movie": "Film",
+              "tea_time": "Teezeit",
+              "dream": "Traum",
+              "morning": "Morgen",
+              "afternoon": "Nachmittag",
+              "leisure": "Freizeit",
+              "technology": "Technologie",
+              "lazy": "Faul",
+              "summer_cool": "Sommer Cool",
+              "romantic": "Romantisch",
+              "meditation": "Meditation",
+              "party": "Party",
+              "birthday": "Geburtstag",
+              "prom": "Abschlussball",
+              "christmas": "Weihnachten",
+              "halloween": "Halloween",
+              "new_year": "Neujahr",
+              "fireworks": "Feuerwerk",
+              "sweet": "Süß",
+              "enthusiasm": "Begeisterung",
+              "comfortable": "Komfortabel",
+              "mysterious": "Geheimnisvoll",
+              "joy": "Freude",
+              "melancholic": "Melancholisch",
+              "excited": "Aufgeregt",
+              "heartbeat": "Herzschlag",
+              "dallas_football": "Dallas Football",
+              "new_england_football": "New England Football",
+              "kansas_city_football": "Kansas City Football",
+              "madrid_soccer": "Madrid Soccer",
+              "barcelona_soccer": "Barcelona Soccer",
+              "manchester_soccer": "Manchester Soccer",
+              "paris_soccer": "Paris Soccer",
+              "munich_soccer": "Munich Soccer",
+              "los_angeles_basketball": "Los Angeles Basketball",
+              "golden_state_basketball": "Golden State Basketball",
+              "chicago_basketball": "Chicago Basketball",
+              "boston_basketball": "Boston Basketball",
+              "new_york_baseball": "New York Baseball",
+              "los_angeles_baseball": "Los Angeles Baseball",
+              "boston_baseball": "Boston Baseball",
+              "chicago_baseball": "Chicago Baseball",
+              "san_francisco_baseball": "San Francisco Baseball",
+              "toronto_hockey": "Toronto Hockey",
+              "montreal_hockey": "Montreal Hockey",
+              "chicago_hockey": "Chicago Hockey",
+              "new_york": "New York",
+              "las_vegas": "Las Vegas"
+            }
+          }
+        }
+      }
+    }
+  },
   "exceptions": {
     "command_failed": {
       "message": "Die Lampe hat den Befehl nicht angenommen: {error}"

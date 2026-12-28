@@ -41,6 +41,7 @@ class NeewerLight(CoordinatorEntity[NeewerCoordinator], LightEntity):
 
     _attr_has_entity_name = True
     _attr_name = None
+    _attr_translation_key = "light"
     _attr_color_mode = ColorMode.HS
     _attr_supported_color_modes = {ColorMode.HS}
 
@@ -58,9 +59,11 @@ class NeewerLight(CoordinatorEntity[NeewerCoordinator], LightEntity):
         )
         self._attr_brightness = 255
         self._attr_hs_color = (0.0, 0.0)
-        if self._model.effects:
+        self._effects = {n: num for n, (num, _) in self._model.effects.items()}
+        self._effects |= self._model.scenes
+        if self._effects:
             self._attr_supported_features = LightEntityFeature.EFFECT
-            self._attr_effect_list = [EFFECT_OFF, *self._model.effects]
+            self._attr_effect_list = [EFFECT_OFF, *self._effects]
             self._attr_effect = EFFECT_OFF
         # Lampen, die keinen Zustand melden, werden nach dem letzten Befehl gefuehrt.
         self._attr_assumed_state = coordinator.data is None
@@ -90,16 +93,16 @@ class NeewerLight(CoordinatorEntity[NeewerCoordinator], LightEntity):
         if state.kelvin is not None and self._model.kelvin:
             self._attr_color_temp_kelvin = state.kelvin
             self._attr_color_mode = ColorMode.COLOR_TEMP
-        if not self._model.effects:
+        if not self._effects:
             return
-        if state.mode == protocol.MODE_COLOR:
+        if state.mode in (protocol.MODE_COLOR, protocol.MODE_WHITE):
             self._attr_effect = EFFECT_OFF
         elif state.scene is not None:
             self._attr_effect = next(
-                (n for n, (num, _) in self._model.effects.items() if num == state.scene),
+                (n for n, num in self._effects.items() if num == state.scene),
                 self._attr_effect,
             )
-        elif self._attr_effect == EFFECT_OFF:
+        elif state.mode != protocol.MODE_OFF and self._attr_effect == EFFECT_OFF:
             # Ein anderer Modus laeuft, den die Lampe nicht genauer benennt.
             self._attr_effect = None
 
@@ -121,14 +124,23 @@ class NeewerLight(CoordinatorEntity[NeewerCoordinator], LightEntity):
         kelvin = kwargs.get(ATTR_COLOR_TEMP_KELVIN)
         effect = kwargs.get(ATTR_EFFECT)
         frames = [] if self.is_on else [protocol.power(True)]
-        if effect == EFFECT_OFF and hs is None:
+        if effect == EFFECT_OFF and hs is None and kelvin is None:
             hs = self._attr_hs_color
+        if effect in self._effects:
+            # Ein Effekt geht vor: Adaptive Lighting haengt beim Einschalten
+            # von sich aus eine Farbe an.
+            hs = kelvin = None
         if hs is not None:
             frames.append(protocol.color(*hs, percent))
         elif kelvin is not None:
             frames.append(protocol.temperature(kelvin, percent))
         elif effect in self._model.effects:
             frames.append(protocol.effect(*self._model.effects[effect], percent))
+        elif effect in self._model.scenes:
+            frames += [
+                protocol.scene(self._model.scenes[effect], percent),
+                protocol.brightness(percent),
+            ]
         elif ATTR_BRIGHTNESS in kwargs:
             frames.append(protocol.brightness(percent))
         await self._send(*(frames or [protocol.power(True)]))
@@ -138,13 +150,13 @@ class NeewerLight(CoordinatorEntity[NeewerCoordinator], LightEntity):
         if hs is not None:
             self._attr_hs_color = hs
             self._attr_color_mode = ColorMode.HS
-            if self._model.effects:
-                self._attr_effect = EFFECT_OFF
         elif kelvin is not None:
             self._attr_color_temp_kelvin = kelvin
             self._attr_color_mode = ColorMode.COLOR_TEMP
-        elif effect in self._model.effects:
+        if effect in self._effects:
             self._attr_effect = effect
+        elif self._effects and (hs is not None or kelvin is not None):
+            self._attr_effect = EFFECT_OFF
         self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs: Any) -> None:

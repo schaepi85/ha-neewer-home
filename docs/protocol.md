@@ -7,7 +7,7 @@ Die Lampen der App „NEEWER Home“ melden sich als `NH-<Modellkennung>`, z. B.
 - [NeewerTV, PROTOCOL.md](https://github.com/Hyper-Dragon/NeewerTV/blob/main/docs/PROTOCOL.md) (MIT, Hyper-Dragon): aus Mitschnitten an zwei NS03-Lichtbändern abgeleitet. Grundlage dieser Integration.
 - [Bericht zur NR01-Lichterkette](https://github.com/darinlarimore/neewer-ble-homeassistant/issues/14): gleiche Dienste, gleiche Paketform, gleiche Befehle für Ein/Aus und Farbe.
 
-Der Code dieser Integration ist eigenständig geschrieben. An einer NF04 (`PD20250051`) bestätigt: Verbindung, `08`, `09`, `0A`, `0B`, `0C`, `0D`.
+Der Code dieser Integration ist eigenständig geschrieben. An einer NF04 (`PD20250051`) bestätigt: Verbindung, `08`, `09`, `0A`, `0B`, `0C`, `0D`, `12`.
 
 ## Verbindung
 
@@ -26,7 +26,7 @@ kurz: 7A <Kennung> <Länge>          <Daten> <Prüfsumme>
 lang: 7A <Kennung> <Länge, 2 Byte>  <Daten> <Prüfsumme>
 ```
 
-Prüfsumme: Summe aller vorherigen Bytes, unterste 8 Bit. Zahlen sind Big-Endian. Die lange Form gilt für `09`, `0D`, `0F`, `11`, `15`.
+Prüfsumme: Summe aller vorherigen Bytes, unterste 8 Bit. Zahlen sind Big-Endian. Die lange Form gilt für `09`, `0D`, `0F`, `11`, `12`, `15`.
 
 | Kennung | Bedeutung | Daten |
 | --- | --- | --- |
@@ -37,13 +37,21 @@ Prüfsumme: Summe aller vorherigen Bytes, unterste 8 Bit. Zahlen sind Big-Endian
 | `0C` | Weiß (an der NF04 bestätigt) | Helligkeit (2), Kelvin/100, `00 01 00` |
 | `0D` | Farbe | Helligkeit (2), `01 64`, Farbton (2), Sättigung, `00 01 00` |
 | `0F` | Effekt | siehe `protocol.effect()`; nur NS03 |
+| `12` | Szene (an der NF04 bestätigt) | Szenennummer (2), Helligkeit (2), `00 01 00`; die Lampe quittiert mit `13` |
 
 ## Zustandsbericht der NF04
 
 Die NF04 beantwortete `08 00` nur einmal je Verbindung, `08 01` danach ebenfalls nicht. Die Integration verbindet sich deshalb höchstens alle fünf Minuten neu, um Änderungen von außen zu bemerken. Abschnitt Typ `1` (Weiß) lautet `<Helligkeit 2><Kelvin/100>`.
 
+Ausgeschaltet meldet sie Modus `0`.
+
+## Szenen der NF04
+
+Die Nummern laufen ab 1 in der Reihenfolge, in der die App die Szenen zeigt (Natürlich, Leben, Festival, Emotional, Sport; 73 Stück, siehe `NF04_SCENES` in `models.py`). Durch Antippen in der App und Rücklesen belegt sind 1, 3, 25, 36 und 52, die übrigen ergeben sich aus der Reihenfolge.
+
+Abschnitt Typ `3` lautet `<Szenennummer 2><Helligkeit 2>`. Aus dem Befehl `12` übernimmt die Lampe nur die Nummer. Die Helligkeit behält sie bei, bis `0B` sie ändert. `12` schaltet eine ausgeschaltete Lampe nicht ein. Auch Nummern, die es nicht gibt, nimmt sie an; die Integration sendet nur die aus der Liste.
+
 ## Bewusst nicht enthalten
 
-- **Szenen der NF04**: Der Zustandsbericht nennt eine Szenennummer, der Befehl zum Setzen ist aber nicht bekannt.
 - **Effekte auf anderen Modellen als NS03**: Die Nummern gehören zum Modell. Unbekannte Werte können die Lampe in einen Modus bringen, aus dem sie nicht mehr reagiert.
 - **Firmware-Befehle (`17`, `21`)**: werden nie gesendet.

@@ -50,6 +50,84 @@ NS03_EFFECTS: dict[str, tuple[int, int]] = {
     "Dream Mirror": (0x48, 0),
 }
 
+# Szenen der NF04 in der Reihenfolge der App; die Nummer ist die Position ab 1.
+# Anzeigenamen: translations/.
+NF04_SCENES: tuple[str, ...] = (
+    "rainbow",
+    "starry_sky",
+    "flame",
+    "sunrise",
+    "sunset",
+    "cherry_blossom",
+    "forest",
+    "sea_of_flowers",
+    "glacier",
+    "waves",
+    "deep_sea",
+    "fireflies",
+    "liquid_wave",
+    "wheat_waves",
+    "lotus_glade",
+    "aurora",
+    "gobi",
+    "spring",
+    "summer",
+    "autumn",
+    "winter",
+    "meteor",
+    "lightning",
+    "rainstorm",
+    "colorful",
+    "movie",
+    "tea_time",
+    "dream",
+    "morning",
+    "afternoon",
+    "leisure",
+    "technology",
+    "lazy",
+    "summer_cool",
+    "romantic",
+    "meditation",
+    "party",
+    "birthday",
+    "prom",
+    "christmas",
+    "halloween",
+    "new_year",
+    "fireworks",
+    "sweet",
+    "enthusiasm",
+    "comfortable",
+    "mysterious",
+    "joy",
+    "melancholic",
+    "excited",
+    "heartbeat",
+    "dallas_football",
+    "new_england_football",
+    "kansas_city_football",
+    "madrid_soccer",
+    "barcelona_soccer",
+    "manchester_soccer",
+    "paris_soccer",
+    "munich_soccer",
+    "los_angeles_basketball",
+    "golden_state_basketball",
+    "chicago_basketball",
+    "boston_basketball",
+    "new_york_baseball",
+    "los_angeles_baseball",
+    "boston_baseball",
+    "chicago_baseball",
+    "san_francisco_baseball",
+    "toronto_hockey",
+    "montreal_hockey",
+    "chicago_hockey",
+    "new_york",
+    "las_vegas",
+)
+
 
 @dataclass(frozen=True)
 class Model:
@@ -58,6 +136,8 @@ class Model:
     name: str
     known: bool = True
     effects: dict[str, tuple[int, int]] = field(default_factory=dict)
+    # Szenen (Befehl 0x12), Name -> Nummer.
+    scenes: dict[str, int] = field(default_factory=dict)
     # Farbtemperaturbereich in Kelvin; None = kein (belegter) Weisskanal.
     kelvin: tuple[int, int] | None = None
 
@@ -66,7 +146,11 @@ MODELS: dict[str, Model] = {
     "PD20250145": Model("NS03 TV-Hintergrundbeleuchtung (5 m)", effects=NS03_EFFECTS),
     "PD20250103": Model("NS03 TV-Hintergrundbeleuchtung (3 m)", effects=NS03_EFFECTS),
     "PD20250004": Model("NR01 Lichterkette"),
-    "PD20250051": Model("NF04 Stehlampe", kelvin=(2700, 6500)),
+    "PD20250051": Model(
+        "NF04 Stehlampe",
+        scenes={name: number for number, name in enumerate(NF04_SCENES, 1)},
+        kelvin=(2700, 6500),
+    ),
 }
 
 
