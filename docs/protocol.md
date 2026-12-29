@@ -66,8 +66,8 @@ Abschnitt Typ `3` lautet `<Szenennummer 2><Helligkeit 2>`. Die Lampe kennt nur d
 | Bytes 8–9 | Gesehen |
 | --- | --- |
 | `04 03` | Farben laufen von unten nach oben |
-| `03 03` | sanftes Flackern, Farben verlaufen |
-| `03 04` | Farben tauschen die Plätze |
+| `03 03` | Farben verlaufen und flackern, wandern dabei nach oben |
+| `03 04` | Farben wechseln sich ab, teils über die ganze Lampe |
 | `05 05` | die ganze Lampe wechselt die Farbe |
 | `02 01`, `02 02` | zwei Farben im Wechsel |
 | `04 04` | eine Farbe, fast konstant |
