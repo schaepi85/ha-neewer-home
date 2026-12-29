@@ -13,7 +13,7 @@ Unterstützt werden Lampen, deren Bluetooth-Name mit `NH-` beginnt. Für Foto- u
 | NS03 TV-Hintergrundbeleuchtung, 5 m | `NH-PD20250145` | Ein/Aus, Helligkeit, Farbe, 35 Effekte | ❔ Protokoll beschrieben, hier ungetestet |
 | NS03 TV-Hintergrundbeleuchtung, 3 m | `NH-PD20250103` | wie 5 m | ❔ Protokoll beschrieben, hier ungetestet |
 | NR01 Lichterkette | `NH-PD20250004` | Ein/Aus, Helligkeit, Farbe | ❔ Protokoll teilweise beschrieben |
-| NF04 Stehlampe | `NH-PD20250051` | Ein/Aus, Helligkeit, Farbe, Weiß 2000–6500 K (unter 2700 K mit den Farb-LEDs gemischt), 73 Szenen | ✅ getestet |
+| NF04 Stehlampe | `NH-PD20250051` | Ein/Aus, Helligkeit, Farbe, Weiß 2000–6500 K (unter 2350 K mit den Farb-LEDs gemischt), 73 Szenen | ✅ getestet |
 | andere | `NH-…` | Ein/Aus, Helligkeit, Farbe | ❔ unbekannt |
 
 Farbtemperatur und Effekte weiterer Modelle folgen erst, wenn sie an echter Hardware belegt sind. Die Szenen der NF04 stehen in Home Assistant als Effekte der Lampe bereit. Sie tragen die Namen aus der App, die Farben und Bewegungen sind aber selbst gestaltet und sehen anders aus als dort.

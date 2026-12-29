@@ -169,17 +169,21 @@ async def test_warm_white_mixed_from_color(hass, lamp):
     entry = await setup(hass, "NH-PD20250051")
     assert light(hass).attributes["min_color_temp_kelvin"] == 2000
     await turn(hass, "on", color_temp_kelvin=2000, brightness=255)
-    assert (lamp.mode, lamp.hue, lamp.sat, lamp.level) == (2, 30, 60, 100)
+    assert (lamp.mode, lamp.hue, lamp.sat, lamp.level) == (2, 30, 75, 100)
     # Die Lampe meldet eine Farbe; in HA bleibt es eine Farbtemperatur.
     await entry.runtime_data.async_refresh()
     attrs = light(hass).attributes
     assert (attrs["color_mode"], attrs["color_temp_kelvin"]) == ("color_temp", 2000)
-    await turn(hass, "on", color_temp_kelvin=2690)
-    assert (lamp.mode, lamp.sat) == (2, 42)
-    await turn(hass, "on", color_temp_kelvin=2700)
+    # Dazwischen das waermste Weiss, angezeigt wird die verlangte Temperatur.
+    await turn(hass, "on", color_temp_kelvin=2500)
     assert (lamp.mode, lamp.kelvin) == (1, 27)
+    await entry.runtime_data.async_refresh()
+    assert light(hass).attributes["color_temp_kelvin"] == 2500
+    await turn(hass, "on", color_temp_kelvin=2700)
+    await entry.runtime_data.async_refresh()
+    assert light(hass).attributes["color_temp_kelvin"] == 2700
     # Dieselbe Farbe, aber als Farbe gewaehlt oder von aussen eingestellt.
-    await turn(hass, "on", hs_color=[30, 60])
+    await turn(hass, "on", hs_color=[30, 75])
     await entry.runtime_data.async_refresh()
     assert light(hass).attributes["color_mode"] == "hs"
     await turn(hass, "on", color_temp_kelvin=2000)
