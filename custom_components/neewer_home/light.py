@@ -72,6 +72,10 @@ class NeewerLight(CoordinatorEntity[NeewerCoordinator], LightEntity):
             self._attr_min_color_temp_kelvin, self._attr_max_color_temp_kelvin = (
                 self._model.kelvin
             )
+            if self._model.warm:
+                self._attr_min_color_temp_kelvin = self._model.warm[0]
+        # Zuletzt mit den Farb-LEDs gemischtes Warmweiss: (Kelvin, Farbe).
+        self._warm: tuple[int, tuple[float, float]] | None = None
         self._apply(coordinator.data)
 
     @callback
@@ -87,7 +91,11 @@ class NeewerLight(CoordinatorEntity[NeewerCoordinator], LightEntity):
             self._attr_is_on = state.on
         if state.brightness:
             self._attr_brightness = max(1, round(state.brightness * 255 / 100))
-        if state.hs is not None:
+        if state.hs is not None and self._warm and state.hs == self._warm[1]:
+            # Die Lampe meldet eine Farbe, gemeint ist aber Warmweiss.
+            self._attr_color_temp_kelvin = self._warm[0]
+            self._attr_color_mode = ColorMode.COLOR_TEMP
+        elif state.hs is not None:
             self._attr_hs_color = state.hs
             self._attr_color_mode = ColorMode.HS
         if state.kelvin is not None and self._model.kelvin:
@@ -130,8 +138,11 @@ class NeewerLight(CoordinatorEntity[NeewerCoordinator], LightEntity):
             # Ein Effekt geht vor: Adaptive Lighting haengt beim Einschalten
             # von sich aus eine Farbe an.
             hs = kelvin = None
+        warm = self._model.warm_color(kelvin) if kelvin is not None else None
         if hs is not None:
             frames.append(protocol.color(*hs, percent))
+        elif warm is not None:
+            frames.append(protocol.color(*warm, percent))
         elif kelvin is not None:
             frames.append(protocol.temperature(kelvin, percent))
         elif effect in self._model.effects:
@@ -145,6 +156,8 @@ class NeewerLight(CoordinatorEntity[NeewerCoordinator], LightEntity):
 
         self._attr_is_on = True
         self._attr_brightness = level
+        if hs is not None or kelvin is not None or effect in self._effects:
+            self._warm = (kelvin, warm) if warm and hs is None else None
         if hs is not None:
             self._attr_hs_color = hs
             self._attr_color_mode = ColorMode.HS

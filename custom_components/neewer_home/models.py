@@ -63,6 +63,19 @@ class Model:
     scenes: dict[str, tuple[int, Scene]] = field(default_factory=dict)
     # Farbtemperaturbereich in Kelvin; None = kein (belegter) Weisskanal.
     kelvin: tuple[int, int] | None = None
+    # Waermer als der Weisskanal: (Kelvin, Farbton, Saettigung) der waermsten
+    # Stufe. Bis dahin mischt die Integration das Licht mit den Farb-LEDs.
+    warm: tuple[int, int, int] | None = None
+
+    def warm_color(self, kelvin: float) -> tuple[float, float] | None:
+        """Farbe fuer Weiss unterhalb des Weisskanals, sonst None."""
+        if not self.kelvin or not self.warm or kelvin >= self.kelvin[0]:
+            return None
+        warmest, hue, saturation = self.warm
+        # Zum Weisskanal hin nimmt die Saettigung um 30 % ab, etwa wie bei der
+        # Umrechnung von Farbtemperatur in Farbe zwischen 2000 und 2700 K.
+        share = (max(kelvin, warmest) - warmest) / (self.kelvin[0] - warmest)
+        return float(hue), float(round(saturation * (1 - 0.3 * share)))
 
 
 MODELS: dict[str, Model] = {
@@ -76,6 +89,7 @@ MODELS: dict[str, Model] = {
             for number, (name, content) in enumerate(NF04_SCENES.items(), 1)
         },
         kelvin=(2700, 6500),
+        warm=(2000, 30, 60),  # nach Augenmass neben Hue-Lampen mit 2000 K
     ),
 }
 
