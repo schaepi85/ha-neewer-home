@@ -18,7 +18,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.neewer_home import protocol as p
 from custom_components.neewer_home.const import DOMAIN, NOTIFY_UUID, WRITE_UUID
 from custom_components.neewer_home.diagnostics import async_get_config_entry_diagnostics
-from custom_components.neewer_home.models import NF04_SCENES
+from custom_components.neewer_home.scenes import NF04_SCENES
 
 ADDR = "AA:BB:CC:DD:EE:FF"
 NS03 = "NH-PD20250145"
@@ -71,6 +71,7 @@ class FakeLight:
             self.scene = int.from_bytes(data[:2], "big")
             if data[4] == 1:
                 self.mode, self.level = 3, data[2]
+                self.colors = data[17] if len(data) > 17 else 0
         elif cmd == p.CMD_QUERY and self.answers and not (self.once and self.answered):
             self.answered = True
             report = p.build(p.CMD_STATE, bytes([self.mode, 0, 3, 0, 1 if self.on else 2, 0,
@@ -170,6 +171,7 @@ async def test_scenes(hass, lamp):
     # Farbe daneben kommt z. B. von Adaptive Lighting und darf nicht gewinnen.
     await turn(hass, "on", effect="colorful", brightness=128, color_temp_kelvin=4000)
     assert (lamp.on, lamp.mode, lamp.scene, lamp.level) == (True, 3, 25, 50)
+    assert lamp.colors  # sonst bleibt die echte Lampe dunkel
     lamp.scene, lamp.level = 73, 20
     await entry.runtime_data.async_refresh()
     attrs = light(hass).attributes

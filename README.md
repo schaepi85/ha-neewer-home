@@ -2,7 +2,7 @@
 
 Steuert Lampen der App **NEEWER Home** direkt per Bluetooth aus Home Assistant: ohne Cloud, ohne Konto und ohne App.
 
-> **Status: v0.3, getestet mit genau einem Modell, der Stehlampe NF04.** Die Befehle stammen aus einer veröffentlichten Protokollbeschreibung (siehe [docs/protocol.md](docs/protocol.md)); an der NF04 sind Ein/Aus, Helligkeit, Farbe, Weiß und Szenen durch Rücklesen aus der Lampe bestätigt.
+> **Status: v0.4, getestet mit genau einem Modell, der Stehlampe NF04.** Die Befehle stammen aus einer veröffentlichten Protokollbeschreibung (siehe [docs/protocol.md](docs/protocol.md)); an der NF04 sind Ein/Aus, Helligkeit, Farbe und Weiß durch Rücklesen aus der Lampe bestätigt, die Szenen durch Hinsehen.
 
 ## Kompatibilität
 
@@ -16,7 +16,7 @@ Unterstützt werden Lampen, deren Bluetooth-Name mit `NH-` beginnt. Für Foto- u
 | NF04 Stehlampe | `NH-PD20250051` | Ein/Aus, Helligkeit, Farbe, Weiß 2700–6500 K, 73 Szenen | ✅ getestet |
 | andere | `NH-…` | Ein/Aus, Helligkeit, Farbe | ❔ unbekannt |
 
-Farbtemperatur und Effekte weiterer Modelle folgen erst, wenn sie an echter Hardware belegt sind. Die Szenen der NF04 stehen in Home Assistant als Effekte der Lampe bereit.
+Farbtemperatur und Effekte weiterer Modelle folgen erst, wenn sie an echter Hardware belegt sind. Die Szenen der NF04 stehen in Home Assistant als Effekte der Lampe bereit. Sie tragen die Namen aus der App, die Farben und Bewegungen sind aber selbst gestaltet und sehen anders aus als dort.
 
 ## Voraussetzungen
 

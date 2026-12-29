@@ -37,7 +37,7 @@ Prüfsumme: Summe aller vorherigen Bytes, unterste 8 Bit. Zahlen sind Big-Endian
 | `0C` | Weiß (an der NF04 bestätigt) | Helligkeit (2), Kelvin/100, `00 01 00` |
 | `0D` | Farbe | Helligkeit (2), `01 64`, Farbton (2), Sättigung, `00 01 00` |
 | `0F` | Effekt | siehe `protocol.effect()`; nur NS03 |
-| `12` | Szene (an der NF04 bestätigt) | Szenennummer (2), Helligkeit (2), `01` |
+| `12` | Szene (an der NF04 bestätigt) | Szenennummer (2), Helligkeit (2), Inhalt; siehe unten |
 
 ## Zustandsbericht der NF04
 
@@ -47,9 +47,33 @@ Ausgeschaltet meldet sie Modus `0`.
 
 ## Szenen der NF04
 
-Die Nummern laufen ab 1 in der Reihenfolge, in der die App die Szenen zeigt (Natürlich, Leben, Festival, Emotional, Sport; 73 Stück, siehe `NF04_SCENES` in `models.py`). Durch Antippen in der App und Rücklesen belegt sind 1, 3, 25, 36 und 52, die übrigen ergeben sich aus der Reihenfolge.
+Die Nummern laufen ab 1 in der Reihenfolge, in der die App die Szenen zeigt (Natürlich, Leben, Festival, Emotional, Sport; 73 Stück, siehe `NF04_SCENES` in `scenes.py`). Durch Antippen in der App und Rücklesen belegt sind 1, 3, 25, 36 und 52, die übrigen ergeben sich aus der Reihenfolge.
 
-Abschnitt Typ `3` lautet `<Szenennummer 2><Helligkeit 2>`. Die abschließende `01` im Befehl `12` startet die Szene. Mit `00` an dieser Stelle merkt sich die Lampe nur die Nummer und bleibt in ihrem Modus. `12` schaltet eine ausgeschaltete Lampe nicht ein. Auch Nummern, die es nicht gibt, nimmt sie an; die Integration sendet nur die aus der Liste.
+Abschnitt Typ `3` lautet `<Szenennummer 2><Helligkeit 2>`. Die Lampe kennt nur die Nummer. Wie die Szene aussieht, muss jeder Befehl mitschicken. Ohne Inhalt bleibt sie dunkel, meldet aber „an“ und den Szenenmodus: **Rücklesen beweist hier kein Licht.** Der Aufbau ist durch Hinsehen an einer NF04 ermittelt:
+
+| Byte | Bedeutung |
+| --- | --- |
+| 0–1 | Szenennummer |
+| 2–3 | Helligkeit (ganze Prozent, Zehntel) |
+| 4 | `01`, vermutlich die Zahl der Abschnitte. Bei `00` merkt sich die Lampe nur die Nummer |
+| 5–7 | `00 00 00`, Bedeutung unbekannt |
+| 8–9 | Bewegung, siehe unten |
+| 10 | Tempo (30 ruhig, 100 rasend) |
+| 11–16 | `00`, Bedeutung unbekannt |
+| 17 | Anzahl der Farben (getestet bis 7) |
+| ab 18 | je Farbe: Helligkeit, Farbton (2), Sättigung |
+
+| Bytes 8–9 | Gesehen |
+| --- | --- |
+| `04 03` | Farben laufen von unten nach oben |
+| `03 03` | sanftes Flackern, Farben verlaufen |
+| `03 04` | Farben tauschen die Plätze |
+| `05 05` | die ganze Lampe wechselt die Farbe |
+| `02 01`, `02 02` | zwei Farben im Wechsel |
+| `04 04` | eine Farbe, fast konstant |
+| `01 01`, `06 05` | dunkel |
+
+Die Farben in `scenes.py` sind selbst gewählt und entsprechen nicht denen der App. `12` schaltet eine ausgeschaltete Lampe nicht ein. Auch Nummern, die es nicht gibt, nimmt sie an; die Integration sendet nur die aus der Liste.
 
 ## Bewusst nicht enthalten
 
