@@ -21,8 +21,8 @@ class Motion:
 
 
 FLOW = Motion(4, 3)  # Farben laufen von unten nach oben
-TWINKLE = Motion(3, 3)  # Farben flackern sanft und verlaufen
-SWAP = Motion(3, 4)  # Farben tauschen die Plaetze
+TWINKLE = Motion(3, 3)  # Farben verlaufen und flackern, wandern dabei nach oben
+SWAP = Motion(3, 4)  # Farben wechseln sich ab, je nach Tempo ganzflaechig
 CYCLE = Motion(5, 5)  # die ganze Lampe wechselt die Farbe
 
 
