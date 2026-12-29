@@ -43,6 +43,8 @@ Prüfsumme: Summe aller vorherigen Bytes, unterste 8 Bit. Zahlen sind Big-Endian
 
 Die NF04 beantwortete `08 00` nur einmal je Verbindung, `08 01` danach ebenfalls nicht. Die Integration verbindet sich deshalb höchstens alle fünf Minuten neu, um Änderungen von außen zu bemerken. Abschnitt Typ `1` (Weiß) lautet `<Helligkeit 2><Kelvin/100>`.
 
+Die Integration nutzt den Weißkanal der NF04 von 2700 bis 6500 K. Wärmeres Licht bis 2000 K mischt sie mit dem Farbbefehl (Farbton 30, Sättigung 60 bei 2000 K). Die Mischung ist nach Augenmaß neben Philips-Hue-Lampen abgestimmt.
+
 Ausgeschaltet meldet sie Modus `0`.
 
 ## Szenen der NF04
