@@ -9,6 +9,10 @@ Herkunft und Einzelheiten: docs/protocol.md
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .scenes import Scene
 
 HEADER = 0x7A
 CMD_QUERY = 0x08
@@ -84,10 +88,19 @@ def effect(number: int, direction: int, percent: float, speed: int = 50) -> byte
     )
 
 
-def scene(number: int, percent: float) -> bytes:
-    """Szene starten."""
-    # Mit 00 statt 01 am Ende merkt sich die NF04 nur die Nummer und startet nicht.
-    return build(CMD_SCENE, number.to_bytes(2, "big") + _brightness(percent) + b"\x01")
+def scene(number: int, percent: float, content: Scene) -> bytes:
+    """Szene starten.
+
+    Ohne Inhalt bleibt die NF04 dunkel, meldet sich aber als eingeschaltet.
+    """
+    data = bytearray(number.to_bytes(2, "big") + _brightness(percent))
+    data += bytes([1, 0, 0, 0])  # ein Abschnitt; Bedeutung der Nullen unbekannt
+    data += bytes([content.motion.method, content.motion.mode, content.speed])
+    data += bytes(6)  # vermutlich das Hauptlicht anderer Modelle
+    data.append(len(content.colors))
+    for hue, saturation, lightness in content.colors:
+        data += bytes([lightness, *hue.to_bytes(2, "big"), saturation])
+    return build(CMD_SCENE, bytes(data))
 
 
 @dataclass(frozen=True)

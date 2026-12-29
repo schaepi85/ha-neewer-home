@@ -60,7 +60,7 @@ class NeewerLight(CoordinatorEntity[NeewerCoordinator], LightEntity):
         self._attr_brightness = 255
         self._attr_hs_color = (0.0, 0.0)
         self._effects = {n: num for n, (num, _) in self._model.effects.items()}
-        self._effects |= self._model.scenes
+        self._effects |= {n: num for n, (num, _) in self._model.scenes.items()}
         if self._effects:
             self._attr_supported_features = LightEntityFeature.EFFECT
             self._attr_effect_list = [EFFECT_OFF, *self._effects]
@@ -137,7 +137,8 @@ class NeewerLight(CoordinatorEntity[NeewerCoordinator], LightEntity):
         elif effect in self._model.effects:
             frames.append(protocol.effect(*self._model.effects[effect], percent))
         elif effect in self._model.scenes:
-            frames.append(protocol.scene(self._model.scenes[effect], percent))
+            number, content = self._model.scenes[effect]
+            frames.append(protocol.scene(number, percent, content))
         elif ATTR_BRIGHTNESS in kwargs:
             frames.append(protocol.brightness(percent))
         await self._send(*(frames or [protocol.power(True)]))

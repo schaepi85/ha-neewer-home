@@ -1,5 +1,6 @@
 """Paketbau und -auswertung gegen die Beispiele der Protokollbeschreibung."""
 from custom_components.neewer_home import protocol as p
+from custom_components.neewer_home.scenes import FLOW, NF04_SCENES, Scene
 
 REPORT = bytes.fromhex(
     "7a09003502"
@@ -45,8 +46,19 @@ def test_scene_report():
 
 
 def test_scene():
-    # So von der NF04 bestaetigt.
-    assert p.scene(73, 55.5)[4:-1].hex() == "0049370501"
+    # Aufbau an der NF04 durch Hinsehen bestaetigt.
+    content = Scene(FLOW, 50, ((0, 100, 100), (290, 80, 60)))
+    assert p.scene(73, 55.5, content)[4:-1].hex() == (
+        "0049" "3705" "01" "000000" "040332" "000000000000" "02" "64000064" "3c012250"
+    )
+
+
+def test_scene_content_in_range():
+    for content in NF04_SCENES.values():
+        assert 1 <= len(content.colors) <= 8 and 0 < content.speed <= 100
+        assert max(light for _, _, light in content.colors) >= 60
+        for hue, saturation, light in content.colors:
+            assert 0 <= hue < 360 and 0 <= saturation <= 100 and 0 < light <= 100
 
 
 def test_reader_split_and_garbage():
